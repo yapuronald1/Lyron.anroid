@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
+  <title>Lyron — Music Player</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- FILTRO SVG PARA REFRACCIÓN DE CRISTAL LÍQUIDO -->
+  <svg width="0" height="0" style="position:fixed;pointer-events:none" aria-hidden="true">
+    <defs>
+      <filter id="liquid-glass-filter" x="-15%" y="-15%" width="130%" height="130%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise"/>
+        <feGaussianBlur in="noise" stdDeviation="2.2" result="softNoise"/>
+        <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- LLUVIA AMBIENTAL OPTIMIZADA EN EL LADO DERECHO -->
+  <canvas id="rainCanvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menú" data-i18n-aria="openMenu">☰</button>
+      <div class="brand"><span class="brand-mark">♫</span><span>Lyron</span></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="pill-icon-btn hidden" id="installAppBtn" title="Instalar app" data-i18n-title="installApp">⬇</button>
+        <button class="avatar" id="profileBtn" title="Cambiar perfil" data-i18n-title="switchProfile">L</button>
+      </div>
+    </header>
+
+    <aside class="drawer" id="drawer">
+      <div class="drawer-head">
+        <div class="brand"><span class="brand-mark">♫</span> Lyron</div>
+        <button class="icon-btn" id="closeDrawer">×</button>
+      </div>
+      <div class="profile-card">
+        <div class="avatar big" id="drawerAvatar">L</div>
+        <div>
+          <strong id="profileName">Mi perfil</strong>
+          <small data-i18n="personalLibrary">Biblioteca personal</small>
+        </div>
+      </div>
+      <button class="drawer-link" data-action="appearance">◐ <span data-i18n="appearance">Apariencia y Temas</span></button>
+      <button class="drawer-link" data-action="options">⚙ <span data-i18n="options">Opciones y Audio</span></button>
+      <button class="drawer-link" data-action="sleep">◔ <span data-i18n="sleepTimer">Temporizador</span> <span class="badge hidden" id="sleepBadge"></span></button>
+      <button class="drawer-link" data-action="language">文 <span data-i18n="language">Idioma</span></button>
+      <button class="drawer-link" data-action="stats">▥ <span data-i18n="stats">Estadísticas</span></button>
+      <button class="drawer-link hidden" id="drawerInstallBtn" data-action="install">⬇ <span data-i18n="installApp">Instalar aplicación</span></button>
+      <button class="drawer-link premium-link" data-action="premium">✦ <span data-i18n="premium">Comprar Premium</span></button>
+      <div class="drawer-foot">Lyron Music Player • PWA Edition</div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main>
+      <section class="page active" id="page-home">
+        <div class="welcome">
+          <div class="welcome-copy">
+            <p class="eyebrow" data-i18n="eyebrowHome">TU ESPACIO MUSICAL</p>
+            <h1 id="heroTitle">Escucha tu<br><span>propio ritmo.</span></h1>
+            <p class="muted" data-i18n="heroSub">Tu música, tu ambiente, tu Lyron.</p>
+          </div>
+
+          <div class="hero-art-stage" id="heroArtStage" aria-label="Portada de reproducción actual">
+            <div class="hero-art-card" id="heroArtCard">
+              <div class="hero-art-layer is-visible" id="heroArtA">
+                <span class="hero-art-symbol">♫</span>
+              </div>
+              <div class="hero-art-layer" id="heroArtB"></div>
+              <div class="hero-art-glare" id="heroArtGlare"></div>
+              <div class="hero-art-ring"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button class="action-card" id="addMusicBtn">
+            <span class="action-icon">＋</span>
+            <strong data-i18n="addMusic">Añadir música</strong>
+            <small data-i18n="fromDevice">Desde tu dispositivo</small>
+          </button>
+          <button class="action-card" data-go="music">
+            <span class="action-icon">♫</span>
+            <strong data-i18n="myLibrary">Mi biblioteca</strong>
+            <small data-i18n="exploreSongs">Explora tus canciones</small>
+          </button>
+        </div>
+
+        <div class="section-heading">
+          <h2 data-i18n="recentlyPlayed">Reproducido recientemente</h2>
+          <button class="text-btn" data-go="music" data-i18n="seeAll">Ver todo</button>
+        </div>
+        <div id="recentList" class="song-list empty-state">Aún no has reproducido música.</div>
+      </section>
+
+      <section class="page" id="page-music">
+        <div class="page-title">
+          <div>
+            <p class="eyebrow" data-i18n="eyebrowCollection">TU COLECCIÓN</p>
+            <h1 data-i18n="myMusic">Mi música</h1>
+          </div>
+          <div class="title-actions">
+            <button class="pill-icon-btn" id="sortBtn" title="Ordenar" data-i18n-title="sort">⇅</button>
+            <button class="round-btn" id="addMusicBtn2" title="Añadir archivos" data-i18n-title="addFiles">＋</button>
+          </div>
+        </div>
+        <label class="search">
+          <span>⌕</span>
+          <input id="searchInput" type="search" placeholder="Buscar canciones, artistas o álbumes..." data-i18n-placeholder="searchPlaceholder">
+        </label>
+        <div class="filter-row">
+          <button class="filter active" data-filter="all" data-i18n="all">Todas</button>
+          <button class="filter" data-filter="favorites" data-i18n="favorites">Favoritas</button>
+          <button class="filter" data-filter="artists" data-i18n="artists">Artistas</button>
+        </div>
+        <div id="songList" class="song-list empty-state">Añade archivos de audio para comenzar.</div>
+      </section>
+
+      <section class="page" id="page-stats">
+        <p class="eyebrow" data-i18n="eyebrowActivity">TU ACTIVIDAD</p>
+        <h1 data-i18n="stats">Estadísticas</h1>
+        <div class="stats-grid">
+          <div class="stat-card"><small data-i18n="plays">Reproducciones</small><strong id="playCount">0</strong></div>
+          <div class="stat-card"><small data-i18n="minutes">Minutos escuchados</small><strong id="minutesCount">0</strong></div>
+          <div class="stat-card"><small data-i18n="unique">Canciones únicas</small><strong id="uniqueCount">0</strong></div>
+          <div class="stat-card"><small data-i18n="favorites">Favoritas</small><strong id="favoriteCount">0</strong></div>
+        </div>
+        <div class="section-heading"><h2 data-i18n="mostPlayed">Más escuchadas</h2></div>
+        <div id="topSongs" class="song-list empty-state">Todavía no hay datos.</div>
+      </section>
+
+      <section class="page" id="page-favorites">
+        <p class="eyebrow" data-i18n="eyebrowChosen">TUS ELEGIDAS</p>
+        <h1 data-i18n="favorites">Favoritas</h1>
+        <div id="favoriteList" class="song-list empty-state">Aún no tienes canciones favoritas.</div>
+      </section>
+    </main>
+
+    <!-- MINI REPRODUCTOR CON BARRA DE PROGRESO SUPERIOR -->
+    <div class="mini-player hidden" id="miniPlayer">
+      <div class="mini-progress-track"><div class="mini-progress-fill" id="miniProgressFill"></div></div>
+      <div class="mini-art" id="miniArt">♫</div>
+      <div class="mini-info" id="miniOpenFull">
+        <strong id="nowTitle" data-i18n="noPlayback">Sin reproducción</strong>
+        <small id="nowArtist" data-i18n="selectSong">Selecciona una canción</small>
+      </div>
+      <button class="player-btn" id="miniPrev" aria-label="Anterior" data-i18n-aria="previous">‹</button>
+      <button class="player-btn play-btn" id="miniPlay" aria-label="Reproducir o pausar" data-i18n-aria="playPause">▶</button>
+      <button class="player-btn" id="miniNext" aria-label="Siguiente" data-i18n-aria="next">›</button>
+    </div>
+
+    <!-- REPRODUCTOR EXPANDIDO -->
+    <section class="full-player" id="fullPlayer" aria-hidden="true">
+      <div class="fp-ambient" id="fpAmbient"></div>
+      <div class="fp-inner">
+        <header class="fp-header">
+          <button class="icon-btn" id="fpClose" aria-label="Minimizar" data-i18n-aria="minimize">⌄</button>
+          <div class="fp-header-title">
+            <small data-i18n="nowPlaying">REPRODUCIENDO AHORA</small>
+            <span id="fpAlbum" data-i18n="localLibrary">Biblioteca local</span>
+          </div>
+          <button class="icon-btn" id="fpQueueBtn" title="Cola de reproducción" data-i18n-title="queue">☰</button>
+        </header>
+
+        <div class="fp-art-wrap" id="fpArtStage">
+          <div class="fp-art-card" id="fpArtCard">
+            <div class="fp-art-img" id="fpArtImg">♫</div>
+            <div class="hero-art-glare" id="fpArtGlare"></div>
+          </div>
+        </div>
+
+        <div class="fp-meta">
+          <div class="fp-meta-text">
+            <h2 id="fpTitle" data-i18n="noPlayback">Sin reproducción</h2>
+            <p id="fpArtist" data-i18n="unknownArtist">Artista desconocido</p>
+          </div>
+          <button class="fp-heart-btn" id="fpHeartBtn" aria-label="Favorito" data-i18n-aria="favorite">♡</button>
+        </div>
+
+        <div class="fp-seek-group">
+          <input type="range" id="fpSeek" class="fp-slider" min="0" max="100" value="0" step="0.1">
+          <div class="fp-times">
+            <span id="fpCurrentTime">0:00</span>
+            <span id="fpDuration">0:00</span>
+          </div>
+        </div>
+
+        <div class="fp-controls">
+          <button class="fp-ctrl-btn" id="fpShuffleBtn" title="Aleatorio" data-i18n-title="shuffle">⇄</button>
+          <button class="fp-ctrl-btn" id="fpBack10" title="-10s">↺</button>
+          <button class="fp-ctrl-btn fp-skip" id="fpPrev" title="Anterior" data-i18n-title="previous">⏮</button>
+          <button class="fp-main-play" id="fpPlay" title="Play/Pausa" data-i18n-title="playPause">▶</button>
+          <button class="fp-ctrl-btn fp-skip" id="fpNext" title="Siguiente" data-i18n-title="next">⏭</button>
+          <button class="fp-ctrl-btn" id="fpFwd10" title="+10s">↻</button>
+          <button class="fp-ctrl-btn" id="fpRepeatBtn" title="Repetir" data-i18n-title="repeat">↻</button>
+        </div>
+
+        <div class="fp-bottom-bar">
+          <div class="fp-volume">
+            <span>🔊</span>
+            <input type="range" id="fpVolume" class="fp-slider vol-slider" min="0" max="1" step="0.02" value="1">
+          </div>
+          <button class="fp-chip" id="fpSleepChip">◔ <span id="fpSleepLabel" data-i18n="timerShort">Timer</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIQUID GLASS ANIMATED BOTTOM NAVIGATOR BAR -->
+    <nav class="tabbar" id="tabbar" aria-label="Navegación principal">
+      <div class="liquid-glass-sheen" aria-hidden="true"></div>
+      <div class="liquid-glass-cursor" aria-hidden="true"></div>
+      <i class="tab-indicator" id="tabIndicator" aria-hidden="true"></i>
+
+      <button class="tab active" data-page="home">
+        <span class="tab-icon">⌂</span>
+        <small data-i18n="home">Inicio</small>
+      </button>
+      <button class="tab" data-page="music">
+        <span class="tab-icon">♫</span>
+        <small data-i18n="music">Música</small>
+      </button>
+      <button class="tab" data-page="favorites">
+        <span class="tab-icon">♡</span>
+        <small data-i18n="favorites">Favoritos</small>
+      </button>
+      <button class="tab" data-page="stats">
+        <span class="tab-icon">▥</span>
+        <small data-i18n="statsShort">Stats</small>
+      </button>
+    </nav>
+  </div>
+
+  <input type="file" id="audioFiles" accept="audio/*" multiple hidden>
+  <audio id="audio"></audio>
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modalClose">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

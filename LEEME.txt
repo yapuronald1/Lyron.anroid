@@ -1,0 +1,25 @@
+LYRON MUSIC PLAYER — APP INSTALABLE (PWA)
+=========================================
+
+Contenido del paquete:
+- index.html      -> Estructura principal + metadatos PWA
+- style.css       -> Estilos, temas, lluvia derecha y barra Liquid Glass
+- script.js       -> Lógica completa, EQ, idiomas ES/EN, botón instalar y sesión limpia
+- manifest.json   -> Configuración para instalar como app en Android, iOS y PC
+- sw.js           -> Service Worker para que la app abra incluso sin internet
+- icons/icon.svg  -> Ícono vectorial de la aplicación
+
+Cómo instalarla como aplicación real:
+1. Sube esta carpeta completa a un hosting gratuito con HTTPS (por ejemplo:
+   - GitHub Pages
+   - Netlify Drop (arrastrando la carpeta en app.netlify.com/drop)
+   - Cloudflare Pages o Vercel)
+2. Abre el enlace generado desde Chrome/Edge (Android o PC) o Safari (iPhone/iPad).
+3. Pulsa el botón de descarga (⬇) que aparece arriba a la derecha o en el menú
+   lateral, o elige "Instalar aplicación" / "Agregar a pantalla de inicio" en tu navegador.
+
+Nota para pruebas locales en PC:
+Los Service Workers requieren HTTP/HTTPS (no funcionan abriendo doble clic con file://).
+Puedes probarlo localmente ejecutando en esta carpeta:
+  python -m http.server 8080
+y abriendo http://localhost:8080 en tu navegador.
